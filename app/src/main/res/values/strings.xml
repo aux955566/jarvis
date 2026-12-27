@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">JARVIS</string>
+    <string name="accessibility_description">JARVIS screen ko padhta hai aur aapke command par tap/type karta hai. Send, delete, call jaise buttons se pehle permission poochta hai. Banking/UPI apps ko nahi chhoota.</string>
+</resources>
