@@ -112,7 +112,7 @@ class SecurityEnhancementsTest {
         try {
             val badGguf = File(tmpDir, "bad.gguf").apply { writeBytes(ByteArray(2048) { 0x41 }) }
             val badRes = ModelIntegrityVerifier.verifyGgufFile(badGguf, minBytes = 1024L)
-            assertFalse(badRes.valid)
+            assertFalse(badRes.isValid)
 
             val goodGguf = File(tmpDir, "good.gguf").apply {
                 val bytes = ByteArray(2048)
@@ -123,8 +123,8 @@ class SecurityEnhancementsTest {
                 writeBytes(bytes)
             }
             val sha = ModelIntegrityVerifier.sha256Hex(goodGguf)
-            assertTrue(ModelIntegrityVerifier.verifyGgufFile(goodGguf, expectedSha256 = sha, minBytes = 1024L).valid)
-            assertFalse(ModelIntegrityVerifier.verifyGgufFile(goodGguf, expectedSha256 = "0".repeat(64), minBytes = 1024L).valid)
+            assertTrue(ModelIntegrityVerifier.verifyGgufFile(goodGguf, expectedSha256 = sha, minBytes = 1024L).isValid)
+            assertFalse(ModelIntegrityVerifier.verifyGgufFile(goodGguf, expectedSha256 = "0".repeat(64), minBytes = 1024L).isValid)
 
             val goodWhisper = File(tmpDir, "ggml-tiny.bin").apply {
                 val bytes = ByteArray(2048)
@@ -134,7 +134,7 @@ class SecurityEnhancementsTest {
                 bytes[3] = 'g'.code.toByte()
                 writeBytes(bytes)
             }
-            assertTrue(ModelIntegrityVerifier.verifyWhisperBinFile(goodWhisper, minBytes = 1024L).valid)
+            assertTrue(ModelIntegrityVerifier.verifyWhisperBinFile(goodWhisper, minBytes = 1024L).isValid)
         } finally {
             tmpDir.deleteRecursively()
         }
