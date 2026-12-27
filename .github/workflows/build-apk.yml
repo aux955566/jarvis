@@ -11,8 +11,28 @@ jobs:
           SDKMANAGER="$(command -v sdkmanager || echo "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager")"
           yes | "$SDKMANAGER" --licenses > /dev/null || true
           "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0" "cmake;3.22.1" "ndk;28.2.13676358"
-      - run: bash scripts/setup_deps.sh
-      - run: chmod +x gradlew && ./gradlew --no-daemon --continue :core:domain:test :core:security:test :core:ai:testDebugUnitTest :core:voice:testDebugUnitTest :platform:android:testDebugUnitTest :app:testDebugUnitTest assembleDebug
+      - id: deps
+        run: bash scripts/setup_deps.sh
+      - name: Test core:domain
+        run: chmod +x gradlew && ./gradlew :core:domain:test
+      - name: Test core:security
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        run: ./gradlew :core:security:test
+      - name: Test core:ai
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        run: ./gradlew :core:ai:testDebugUnitTest
+      - name: Test core:voice
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        run: ./gradlew :core:voice:testDebugUnitTest
+      - name: Test platform:android
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        run: ./gradlew :platform:android:testDebugUnitTest
+      - name: Test app
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        run: ./gradlew :app:testDebugUnitTest
+      - name: Assemble debug APK
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        run: ./gradlew assembleDebug
       - run: unzip -l app/build/outputs/apk/debug/app-debug.apk | grep '\.so'
       - uses: actions/upload-artifact@v4
         with:
