@@ -354,6 +354,8 @@ Java_com_bot_assistant_core_ai_LlamaCppNative_nativeLoadModel(
 
     llama_model_params mparams = llama_model_default_params();
     mparams.n_gpu_layers = 0; // CPU arm64-v8a baseline (no GPU backend claimed)
+    // llama.cpp b13721 replaced use_mmap/use_mlock with load_mode: MMAP enables mmap without mlock.
+    mparams.load_mode = LLAMA_LOAD_MODE_MMAP;
     g_model = llama_model_load_from_file(path_str.c_str(), mparams);
     if (!g_model) {
         std::string log_err = get_recent_log_error();

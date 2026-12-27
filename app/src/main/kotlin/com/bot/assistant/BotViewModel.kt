@@ -4,6 +4,7 @@ import android.app.Activity
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
+import android.content.Intent
 import androidx.core.app.NotificationCompat
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
@@ -559,10 +560,14 @@ class BotViewModel(private val container: AppContainer) : ViewModel() {
                 statusDetail = "Loading ${file.name} into llama.cpp (ctx=$ctxTokens)…"
             )
         }
-        val status = withContext(Dispatchers.IO) {
-            container.localLLMManager.initialize(
-                LocalModelConfig(modelPath = path, maxContextTokens = ctxTokens)
-            )
+        val status = try {
+            withContext(Dispatchers.IO) {
+                container.localLLMManager.initialize(
+                    LocalModelConfig(modelPath = path, maxContextTokens = ctxTokens)
+                )
+            }
+        } finally {
+            _llmSummary.update { it.copy(isBusy = false, copyProgress = null) }
         }
         _assistantState.update {
             it.copy(statusMessage = if (status is com.bot.assistant.core.ai.EngineStatus.Ready) "Local GGUF LLM Loaded" else "Model uploaded • Check status")
@@ -624,6 +629,7 @@ class BotViewModel(private val container: AppContainer) : ViewModel() {
                     knownWhisperPath = dest.absolutePath
                     container.settingsRepository.setSavedWhisperModelPath(dest.absolutePath)
                     container.speechRecognitionManager.loadWhisperModel(dest.absolutePath)
+                    _whisperSummary.update { it.copy(isBusy = false, copyProgress = null) }
                     refreshDiagnostics()
                 },
                 onFailure = { err ->
@@ -704,6 +710,7 @@ class BotViewModel(private val container: AppContainer) : ViewModel() {
                     knownWhisperPath = dest.absolutePath
                     container.settingsRepository.setSavedWhisperModelPath(dest.absolutePath)
                     val loaded = container.speechRecognitionManager.loadWhisperModel(dest.absolutePath)
+                    _whisperSummary.update { it.copy(isBusy = false, copyProgress = null) }
                     _assistantState.update {
                         it.copy(
                             voiceErrorMessage = if (loaded) "" else it.voiceErrorMessage,
@@ -2186,7 +2193,19 @@ class BotViewModel(private val container: AppContainer) : ViewModel() {
     }
 
     fun openInstallTtsData() {
-        runCatching { container.appContext.startActivity(container.textToSpeechManager.openInstallTtsDataIntent()) }
+        val primary = runCatching {
+            container.appContext.startActivity(container.textToSpeechManager.openInstallTtsDataIntent())
+        }
+        if (primary.isSuccess) return
+        val fallback = runCatching {
+            container.appContext.startActivity(
+                Intent("com.android.settings.TTS_SETTINGS").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            )
+        }
+        if (fallback.isFailure) {
+            val err = fallback.exceptionOrNull() ?: primary.exceptionOrNull()
+            _ttsStatusText.value = "TTS settings open nahi ho sake: ${err?.message ?: err?.javaClass?.simpleName ?: "Activity not found"}"
+        }
     }
 
     fun speakLastReply() {
