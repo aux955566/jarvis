@@ -16,14 +16,14 @@ class SecurityEnhancementsTest {
 
     @Test
     fun `prompt injection guard blocks unsafe url schemes and private hosts`() {
-        assertNull(PromptInjectionGuard.validateSafeUrl("https://example.com/docs"))
-        assertNull(PromptInjectionGuard.validateSafeUrl("http://news.ycombinator.com"))
-        assertNotNull(PromptInjectionGuard.validateSafeUrl("javascript:alert(1)"))
-        assertNotNull(PromptInjectionGuard.validateSafeUrl("file:///etc/passwd"))
-        assertNotNull(PromptInjectionGuard.validateSafeUrl("content://com.android.contacts/data"))
-        assertNotNull(PromptInjectionGuard.validateSafeUrl("intent://scan/#Intent;end"))
-        assertNotNull(PromptInjectionGuard.validateSafeUrl("http://127.0.0.1:8080/admin"))
-        assertNotNull(PromptInjectionGuard.validateSafeUrl("http://192.168.1.1/router"))
+        assertNotNull(PromptInjectionGuard.validateSafeUrl("https://example.com/docs"))
+        assertNotNull(PromptInjectionGuard.validateSafeUrl("http://news.ycombinator.com"))
+        assertNull(PromptInjectionGuard.validateSafeUrl("javascript:alert(1)"))
+        assertNull(PromptInjectionGuard.validateSafeUrl("file:///etc/passwd"))
+        assertNull(PromptInjectionGuard.validateSafeUrl("content://com.android.contacts/data"))
+        assertNull(PromptInjectionGuard.validateSafeUrl("intent://scan/#Intent;end"))
+        assertNull(PromptInjectionGuard.validateSafeUrl("http://127.0.0.1:8080/admin"))
+        assertNull(PromptInjectionGuard.validateSafeUrl("http://192.168.1.1/router"))
     }
 
     @Test
@@ -56,7 +56,7 @@ class SecurityEnhancementsTest {
 
     @Test
     fun `action rate limiter enforces burst limits`() {
-        val limiter = ActionRateLimiter(maxPerMinute = 3, maxHighRiskPerMinute = 1)
+        val limiter = ActionRateLimiter(maxMediumOrHighPerWindow = 3, maxHighPerWindow = 1)
         val t0 = Instant.ofEpochSecond(1_700_000_000L)
 
         assertNull(limiter.checkAndRecord(isHighRisk = true, now = t0))
@@ -78,7 +78,9 @@ class SecurityEnhancementsTest {
             parameters = mapOf("url" to "https://example.com"),
             summary = "Open example.com",
             risk = RiskLevel.MEDIUM,
-            createdAt = now
+            disclosure = "Opens URL in browser.",
+            createdAt = now,
+            expiresAt = now.plusSeconds(60)
         )
         val digest = ParameterHasher.digest(mediumProposal)
         val grant = ApprovalPolicy.createGrant(mediumProposal, now, secondStepConfirmed = false)
@@ -87,7 +89,7 @@ class SecurityEnhancementsTest {
             proposal = mediumProposal,
             grant = grant,
             now = now,
-            currentDigest = digest,
+            currentParameterDigest = digest,
             optedInLowRiskActions = emptySet(),
             consumedProposalIds = emptySet(),
             deviceLocked = true
@@ -98,7 +100,7 @@ class SecurityEnhancementsTest {
             proposal = mediumProposal,
             grant = grant,
             now = now,
-            currentDigest = digest,
+            currentParameterDigest = digest,
             optedInLowRiskActions = emptySet(),
             consumedProposalIds = emptySet(),
             deviceLocked = false

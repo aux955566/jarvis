@@ -60,7 +60,7 @@ object PromptInjectionGuard {
      * Validates and normalizes a URL to strictly http:// or https:// without embedded credentials
      * or dangerous URI schemes. Returns null if unsafe or malformed.
      */
-    fun validateSafeUrl(rawUrl: String): String? {
+    fun validateSafeUrl(rawUrl: String, allowPrivateHosts: Boolean = false): String? {
         val cleaned = sanitizeText(rawUrl)
         if (cleaned.isBlank() || cleaned.any { it.isWhitespace() }) return null
 
@@ -87,12 +87,36 @@ object PromptInjectionGuard {
             } else if (!uri.rawUserInfo.isNullOrBlank()) {
                 // Reject credential-spoofing URLs like https://google.com@evil.example
                 null
+            } else if (!allowPrivateHosts && isPrivateOrLoopbackHost(host)) {
+                null
             } else {
                 uri.toASCIIString()
             }
         } catch (_: Exception) {
             null
         }
+    }
+
+    private fun isPrivateOrLoopbackHost(rawHost: String): Boolean {
+        val host = rawHost.lowercase().trim('[', ']', '.')
+        if (host == "localhost" || host.endsWith(".localhost") || host.endsWith(".local")) return true
+        val ipv4 = host.split('.')
+        if (ipv4.size == 4 && ipv4.all { it.toIntOrNull() in 0..255 }) {
+            val a = ipv4[0].toInt()
+            val b = ipv4[1].toInt()
+            return a == 127 || a == 10 || a == 0 ||
+                (a == 192 && b == 168) ||
+                (a == 172 && b in 16..31) ||
+                (a == 169 && b == 254)
+        }
+        if (host.contains(':') && (
+                host == "::1" || host == "0:0:0:0:0:0:0:1" || host == "::" ||
+                    host.startsWith("fe80:") || host.startsWith("fc") || host.startsWith("fd")
+                )
+        ) {
+            return true
+        }
+        return false
     }
 
     /**

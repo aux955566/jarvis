@@ -60,7 +60,7 @@ class OnlineAiEngine {
         }
 
         val effectiveBase = config.baseUrl.trimEnd('/').ifBlank { config.provider.defaultBaseUrl }
-        if (PromptInjectionGuard.validateSafeUrl(effectiveBase) == null) {
+        if (PromptInjectionGuard.validateSafeUrl(effectiveBase, allowPrivateHosts = isLocalOllama) == null) {
             return@withContext OnlineAiResponse(
                 ok = false,
                 text = "",
