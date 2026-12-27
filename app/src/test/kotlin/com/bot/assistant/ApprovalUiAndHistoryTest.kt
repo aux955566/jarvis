@@ -6,6 +6,7 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import com.bot.assistant.core.data.BotDatabase
 import com.bot.assistant.core.data.LocalHistoryRepository
 import com.bot.assistant.core.domain.ActionProposal
@@ -28,7 +29,7 @@ import org.robolectric.annotation.Config
 import java.time.Instant
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
+@Config(sdk = [34], qualifiers = "w411dp-h915dp-xxhdpi")
 class ApprovalUiAndHistoryTest {
     @get:Rule
     val composeRule = createComposeRule()
@@ -49,6 +50,7 @@ class ApprovalUiAndHistoryTest {
             expiresAt = now.plusSeconds(60)
         )
         var dismissed = false
+        composeRule.mainClock.autoAdvance = false
         composeRule.setContent {
             ApprovalCard(
                 proposal = critical,
@@ -60,9 +62,10 @@ class ApprovalUiAndHistoryTest {
                 nowProvider = { now }
             )
         }
-        composeRule.onNodeWithTag("critical_blocked_banner").assertIsDisplayed()
+        composeRule.mainClock.advanceTimeByFrame()
+        composeRule.onNodeWithTag("critical_blocked_banner").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("approval_approve_button").assertDoesNotExist()
-        composeRule.onNodeWithTag("approval_cancel_button").performClick()
+        composeRule.onNodeWithTag("approval_cancel_button").performScrollTo().performClick()
         assertTrue(dismissed)
     }
 
@@ -80,6 +83,7 @@ class ApprovalUiAndHistoryTest {
             expiresAt = now.plusSeconds(60)
         )
         var approvedWithTwoStep = false
+        composeRule.mainClock.autoAdvance = false
         composeRule.setContent {
             ApprovalCard(
                 proposal = high,
@@ -91,9 +95,11 @@ class ApprovalUiAndHistoryTest {
                 nowProvider = { now }
             )
         }
-        composeRule.onNodeWithTag("approval_approve_button").assertIsNotEnabled()
-        composeRule.onNodeWithTag("high_risk_checkbox").performClick()
-        composeRule.onNodeWithTag("approval_approve_button").assertIsEnabled().performClick()
+        composeRule.mainClock.advanceTimeByFrame()
+        composeRule.onNodeWithTag("approval_approve_button").performScrollTo().assertIsNotEnabled()
+        composeRule.onNodeWithTag("high_risk_checkbox").performScrollTo().performClick()
+        composeRule.mainClock.advanceTimeByFrame()
+        composeRule.onNodeWithTag("approval_approve_button").performScrollTo().assertIsEnabled().performClick()
         assertTrue(approvedWithTwoStep)
     }
 
